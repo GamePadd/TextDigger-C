@@ -4,6 +4,7 @@
 *.o
 *.dev
 *.layout
+Makefile.win
 
 #Directories
 
