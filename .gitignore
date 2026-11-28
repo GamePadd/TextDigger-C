@@ -1,0 +1,10 @@
+# Files
+
+*.exe
+*.o
+*.dev
+*.layout
+
+#Directories
+
+build/

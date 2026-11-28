@@ -6,10 +6,11 @@
 #include "search.h"
 
 int main(int argc, char **argv) {
-	if (argc < 2) {
+	if (argc < 3) {
 		printf("No directory path or text to search");
 		return 1;
 	}
 	
-	return print_file_data(argv[1]);
+	recursive_search(argv[1], argv[2], find_substr_file);
+	return 0;
 }

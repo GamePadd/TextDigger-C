@@ -1,8 +1,9 @@
-#include "utils.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "utils.h"
+#include "dfns.h"
 
 int print_file_data(const char* path) {
 	FILE *fp = fopen(path, "r");
@@ -12,15 +13,13 @@ int print_file_data(const char* path) {
 		return 1;
 	}
 	
-	int buffer_size = 2048;
-	char* buffer = malloc(buffer_size);
+	char* buffer = malloc(BUFFER_SIZE);
 	if(buffer == NULL) {
 		perror("Buffer allocation error: ");
-		fclose(fp);
 		return 2;
 	}
 	
-	while (fgets(buffer, buffer_size, fp) != NULL) {
+	while (fgets(buffer, BUFFER_SIZE, fp) != NULL) {
 		fputs(buffer, stdout);
 	}
 	
