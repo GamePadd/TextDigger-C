@@ -5,7 +5,7 @@
 #include "utils.h"
 #include "search.h"
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv) {	
 	if (argc < 3) {
 		printf("No directory path or text to search");
 		return 1;

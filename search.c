@@ -13,16 +13,35 @@ typedef struct search_result_t {
 	int char_num;
 } search_result_t;
 
-search_result_t find_substr_file(char *file_path, const char *sub_str) {
-	search_result_t result = {"", 0,0,0}; // 0 - no found, 1 - found substr
-	strncpy(result.path, file_path, MAX_PATH-1);
-	result.path[MAX_PATH-1] = '\0';
+sr_handle_t search_result_create_found(const char *path, int code, int str_num, int char_num) {
+	sr_handle_t result = malloc(sizeof(search_result_t));
+	
+	if(result == NULL) {
+		return NULL;
+	}
+	
+	strcpy(result->path, path);
+	result->code = code;
+	result->str_num = str_num;
+	result->char_num = char_num;
+	
+	return result;
+}
+
+void search_result_destroy(sr_handle_t handle) {
+	free(handle);
+}
+
+sr_handle_t find_substr_file(char *file_path, const char *sub_str) {
+	int code = 0;
+	int str_num = 0;
+	int char_num = 0;
 	
 	FILE* fp = fopen(file_path, "rb");
 	
 	if (fp == NULL) {
 		perror(file_path);
-		return result;
+		return NULL;
 	}
 	
 	char* buffer = malloc(BUFFER_SIZE);
@@ -30,16 +49,29 @@ search_result_t find_substr_file(char *file_path, const char *sub_str) {
 	if(buffer == NULL) {
 		fclose(fp);
 		perror("Buffer allocation error: ");
-		return result;
+		return NULL;
 	}
 	
 	while(fgets(buffer, BUFFER_SIZE, fp) != NULL) {
-		++result.str_num;
+		++str_num;
 		char *strstr_find_result = strstr(buffer, sub_str);
 		if(strstr_find_result == NULL) { continue; }
-		result.code = 1;
-		result.char_num = strstr_find_result - buffer;
+		code = 1;
+		char_num = strstr_find_result - buffer;
 		break;
+	}
+	
+	if (code == 0) {
+		free(buffer);
+		fclose(fp);
+		return NULL;
+	}
+	
+	sr_handle_t result = search_result_create_found(file_path,code,str_num,char_num);
+	if (result == NULL) { 
+		free(buffer);
+		fclose(fp);
+		return NULL; 
 	}
 	
 	free(buffer);
@@ -47,8 +79,8 @@ search_result_t find_substr_file(char *file_path, const char *sub_str) {
 	return result;
 }
 
-void print_search_result(const search_result_t *result) {
-	if (result->code == 0) {return;}
+void print_search_result(const sr_handle_t result) {
+	if (result == NULL || result->code == 0) { return; }
 	printf("Found sub string in file %s, string %d, char %d\n", result->path, result->str_num, result->char_num);
 }
 
@@ -59,37 +91,33 @@ void recursive_search(const char *path, const char* str_to_search, search_func c
 	WIN32_FIND_DATA FindFileData;
 	HANDLE hFind = FindFirstFile(star_path, &FindFileData);
 	
-	char* full_path = malloc(MAX_PATH);
-	
-	if (full_path == NULL) {
-		if(hFind == INVALID_HANDLE_VALUE) FindClose(hFind);
-		return;
-	}
+	char full_path[MAX_PATH];
 	
 	if (hFind == INVALID_HANDLE_VALUE) {
 		printf("FindFirstFile error: %lu", GetLastError());
-		FindClose(hFind);
-		free(full_path);
 		return;
 	}
 	
 	do {
-		if (FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY 
-			&& strcmp(FindFileData.cFileName, ".") != 0
-			&& strcmp(FindFileData.cFileName, "..") != 0) {
+		if (strcmp(FindFileData.cFileName, ".") == 0 || 
+			strcmp(FindFileData.cFileName, "..") == 0) {
+			continue;
+		}
+		
+		if (FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
 			snprintf(full_path, MAX_PATH, "%s\\%s", path, FindFileData.cFileName);
 			DEBUG_PRINT("Found directory: %s\n", full_path);
 			recursive_search(full_path, str_to_search, callback);
 		}
-		else if (strcmp(FindFileData.cFileName, ".") != 0 &&
-				 strcmp(FindFileData.cFileName, "..") != 0){
+		else {
 			DEBUG_PRINT("Found file: %s\n", FindFileData.cFileName);
 			snprintf(full_path, MAX_PATH, "%s\\%s", path, FindFileData.cFileName);
-			search_result_t search_result = callback(full_path, str_to_search);
-			print_search_result(&search_result);
+			sr_handle_t search_result = callback(full_path, str_to_search);
+			if (search_result == NULL) { continue; }
+			print_search_result(search_result);
+			search_result_destroy(search_result);
 		}
 	}
 	while (FindNextFile(hFind, &FindFileData));
-	free(full_path);
 	FindClose(hFind);
 }
