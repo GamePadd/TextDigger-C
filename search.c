@@ -16,7 +16,7 @@ typedef struct search_result_t {
 search_result_t find_substr_file(char *file_path, const char *sub_str) {
 	search_result_t result = {"", 0,0,0}; // 0 - no found, 1 - found substr
 	strncpy(result.path, file_path, MAX_PATH-1);
-	result.path[MAX_PATH-1] = "\0";
+	result.path[MAX_PATH-1] = '\0';
 	
 	FILE* fp = fopen(file_path, "rb");
 	
@@ -28,6 +28,7 @@ search_result_t find_substr_file(char *file_path, const char *sub_str) {
 	char* buffer = malloc(BUFFER_SIZE);
 	
 	if(buffer == NULL) {
+		fclose(fp);
 		perror("Buffer allocation error: ");
 		return result;
 	}
@@ -53,15 +54,20 @@ void print_search_result(const search_result_t *result) {
 
 void recursive_search(const char *path, const char* str_to_search, search_func callback) {
 	char star_path[MAX_PATH];
-	snprintf(star_path,MAX_PATH,"%s\\*", path);
+	snprintf(star_path, MAX_PATH,"%s\\*", path);
 	
 	WIN32_FIND_DATA FindFileData;
 	HANDLE hFind = FindFirstFile(star_path, &FindFileData);
 	
 	char* full_path = malloc(MAX_PATH);
 	
+	if (full_path == NULL) {
+		if(hFind == INVALID_HANDLE_VALUE) FindClose(hFind);
+		return;
+	}
+	
 	if (hFind == INVALID_HANDLE_VALUE) {
-		printf("FindFirstFile error: %s", GetLastError());
+		printf("FindFirstFile error: %lu", GetLastError());
 		FindClose(hFind);
 		free(full_path);
 		return;

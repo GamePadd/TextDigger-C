@@ -6,7 +6,7 @@
 #include "dfns.h"
 
 int print_file_data(const char* path) {
-	FILE *fp = fopen(path, "r");
+	FILE *fp = fopen(path, "rb");
 	
 	if (fp == NULL) {
 		perror(path);
@@ -15,6 +15,7 @@ int print_file_data(const char* path) {
 	
 	char* buffer = malloc(BUFFER_SIZE);
 	if(buffer == NULL) {
+		fclose(fp);
 		perror("Buffer allocation error: ");
 		return 2;
 	}
