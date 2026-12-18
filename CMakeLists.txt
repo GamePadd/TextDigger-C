@@ -3,12 +3,10 @@ project(TextDigger C)
 
 set(CMAKE_C_STANDARD 11)
 
-set(SOURCES
+set(SOURCES_BASIC
 	main.c
-	search.c
 	utils.c
 )
-
 
 set(HEADERS
 	dfns.h
@@ -16,4 +14,16 @@ set(HEADERS
 	utils.h
 )
 
-add_executable(TextDigger ${SOURCES} ${HEADERS})
+if(WIN32)
+	set(SOURCES_OS
+		search_win.c
+	)
+elseif(UNIX)
+	set(SOURCES_OS
+		search_linux.c
+	)
+else()
+	message(FATAL_ERROR "OS not supported!")
+endif()
+
+add_executable(TextDigger ${SOURCES} ${SOURCES_OS} ${HEADERS})
