@@ -7,7 +7,7 @@
 
 int main(int argc, char **argv) {	
 	if (argc < 3) {
-		printf("No directory path or text to search");
+		printf("No directory path or text to search\n");
 		return 1;
 	}
 	
