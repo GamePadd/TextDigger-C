@@ -26,4 +26,4 @@ else()
 	message(FATAL_ERROR "OS not supported!")
 endif()
 
-add_executable(TextDigger ${SOURCES} ${SOURCES_OS} ${HEADERS})
+add_executable(TextDigger ${SOURCES_BASIC} ${SOURCES_OS} ${HEADERS})
